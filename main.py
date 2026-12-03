@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 두근두근 급식실 - 스트림릿 앱 (메뉴 그림 추가 버전)
+# 두근두근 급식실 - 스트림릿 앱 (식판 쌓기 연출 추가 버전)
 # 실행 방법(내 컴퓨터): streamlit run main.py
 
 import streamlit as st
@@ -35,41 +35,20 @@ images = {
     "배추김치": "https://greatsong.github.io/screens/meal/d/5c64fa15e3.webp",
 }
 
-# 6. 하트 수를 저장할 공간 만들기
+# 6. 하트 몇 개마다 식판에 메뉴가 한 층 쌓일지 정해요. (숫자를 바꿔 보세요!)
+STACK_UNIT = 5
+
+# 7. 저장 공간 만들기
 # session_state는 버튼을 눌러 화면이 새로고침되어도 값을 기억해 주는 저장소예요.
-# 처음 실행할 때만 모든 메뉴의 하트 수를 0으로 만들어 줘요.
 if "hearts" not in st.session_state:
-    st.session_state["hearts"] = {menu: 0 for menu in menus}
+    st.session_state["hearts"] = {menu: 0 for menu in menus}   # 메뉴별 하트 수
+if "message" not in st.session_state:
+    st.session_state["message"] = ""                           # 쌓였을 때 보여 줄 알림
+if "balloons" not in st.session_state:
+    st.session_state["balloons"] = False                       # 풍선 효과 여부
 
 
-# 7. 하트 버튼을 눌렀을 때 실행되는 함수
+# 8. 하트 버튼을 눌렀을 때 실행되는 함수
 def add_heart(menu_name):
     # 해당 메뉴의 하트 수를 1 올려요.
     st.session_state["hearts"][menu_name] += 1
-
-
-# 8. 메뉴를 한 줄씩 보여 주기
-for menu in menus:
-    # 화면을 세 칸으로 나눠요 (그림 / 메뉴 이름 / 하트 버튼)
-    col_img, col_name, col_btn = st.columns([2, 3, 2])
-
-    with col_img:
-        # 메뉴 그림을 보여 줘요. (칸 너비에 맞춰 크기가 조절돼요)
-        st.image(images[menu], use_container_width=True)
-
-    with col_name:
-        # 메뉴 이름을 글자로 보여 줘요.
-        st.write(f"🍽️ {menu}")
-
-    with col_btn:
-        # 버튼에 현재 하트 수가 보이도록 라벨을 만들어요.
-        count = st.session_state["hearts"][menu]
-        st.button(
-            f"❤️ {count}",
-            key=f"heart_{menu}",      # 버튼마다 서로 다른 이름표(key)가 필요해요.
-            on_click=add_heart,       # 버튼을 누르면 add_heart 함수 실행
-            args=(menu,),             # 함수에 전달할 값(메뉴 이름)
-        )
-
-# 9. 안내 문구
-st.caption("마음에 드는 메뉴의 하트 버튼을 눌러 보세요!")
