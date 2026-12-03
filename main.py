@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 두근두근 급식실 - 스트림릿 앱 (식판 쌓기 연출 + 오류 수정 버전)
+# 두근두근 급식실 - 스트림릿 앱 (실제 식판에 음식이 쌓이는 연출 버전)
 # 실행 방법(내 컴퓨터): streamlit run main.py
 
 import streamlit as st
@@ -38,6 +38,9 @@ images = {
 # 6. 하트 몇 개마다 식판에 메뉴가 한 층 쌓일지 정해요. (숫자를 바꿔 보세요!)
 STACK_UNIT = 5
 
+# 식판에 눈에 보이게 쌓을 최대 층수 (너무 높아지면 화면이 길어져요)
+MAX_VISIBLE_LAYERS = 8
+
 # 7. 저장 공간 만들기
 # session_state는 버튼을 눌러 화면이 새로고침되어도 값을 기억해 주는 저장소예요.
 if "hearts" not in st.session_state:
@@ -46,6 +49,8 @@ if "message" not in st.session_state:
     st.session_state["message"] = ""                           # 쌓였을 때 보여 줄 알림
 if "balloons" not in st.session_state:
     st.session_state["balloons"] = False                       # 풍선 효과 여부
+if "last_stacked" not in st.session_state:
+    st.session_state["last_stacked"] = None                    # 방금 쌓인 (메뉴, 층) 기록
 
 
 # 8. 그림을 안전하게 보여 주는 함수
@@ -64,24 +69,119 @@ def add_heart(menu_name):
     new_count = st.session_state["hearts"][menu_name]
 
     # 하트 수가 STACK_UNIT의 배수가 되면 식판에 한 층 쌓였다는 알림을 준비해요.
-    # (% 는 나머지를 구하는 연산자예요. 나머지가 0이면 딱 나누어떨어진 거예요.)
     if new_count % STACK_UNIT == 0:
         layer = new_count // STACK_UNIT   # 몇 층째인지 (몫)
         st.session_state["message"] = f"🎉 {menu_name}이(가) 식판에 {layer}층째 쌓였어요!"
         st.session_state["balloons"] = True
+        # 방금 쌓인 층을 기억해 두면, 그 층에만 '떨어지는' 애니메이션을 줄 수 있어요.
+        st.session_state["last_stacked"] = (menu_name, layer)
     else:
         st.session_state["message"] = ""
         st.session_state["balloons"] = False
+        st.session_state["last_stacked"] = None
 
 
-# 10. 쌓인 연출 알림 보여 주기 (버튼을 누른 직후에만 나타나요)
+# 10. 식판 HTML을 만들어 주는 함수
+def build_tray_html():
+    # (1) CSS 꾸미기 규칙: 식판 모양, 접시 모양 그림, 떨어지는 애니메이션
+    css = """
+<style>
+.tray {
+  background: linear-gradient(145deg, #cfd4da, #aeb5bd);
+  border: 6px solid #8a929b;
+  border-radius: 24px;
+  padding: 18px;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.35), inset 0 2px 6px rgba(255,255,255,0.6);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: center;
+  align-items: flex-end;
+}
+.slot {
+  position: relative;
+  width: 130px;
+  background: #e9ecef;
+  border-radius: 18px;
+  box-shadow: inset 0 4px 10px rgba(0,0,0,0.3);
+}
+.food {
+  position: absolute;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #ffffff;
+  box-shadow: 0 5px 8px rgba(0,0,0,0.4);
+}
+.drop { animation: drop 0.7s ease-out; }
+@keyframes drop {
+  0%   { transform: translateY(-160px) scale(1.3) rotate(0deg); opacity: 0; }
+  70%  { opacity: 1; }
+  100% { opacity: 1; }
+}
+.slot-label {
+  position: absolute;
+  bottom: 4px;
+  width: 100%;
+  text-align: center;
+  font-size: 12px;
+  color: #495057;
+}
+</style>
+"""
+
+    # (2) 층마다 조금씩 다르게 보이도록 좌우 위치와 기울기 값을 미리 정해 둬요.
+    x_offsets = [0, 8, -8, 5, -5, 10, -10, 3]
+    rotations = [0, 6, -6, 10, -10, 4, -4, 8]
+
+    # (3) 층이 1 이상인 메뉴마다 칸(slot)을 하나씩 만들어요.
+    slots_html = ""
+    for menu in menus:
+        layers = st.session_state["hearts"][menu] // STACK_UNIT
+        if layers < 1:
+            continue
+
+        visible = min(layers, MAX_VISIBLE_LAYERS)
+        layer_gap = 16                                  # 층 사이 간격(픽셀)
+        slot_height = 84 + (visible - 1) * layer_gap + 40   # 칸 높이 계산
+
+        imgs_html = ""
+        for i in range(visible):
+            # 아래층일수록 아래쪽에, 위층일수록 위쪽에 놓아요.
+            bottom = 24 + i * layer_gap
+            left = 23 + x_offsets[i % len(x_offsets)]
+            rotate = rotations[i % len(rotations)]
+
+            # 방금 쌓인 층이면 떨어지는 애니메이션 클래스를 붙여요.
+            extra_class = ""
+            if st.session_state["last_stacked"] == (menu, i + 1):
+                extra_class = " drop"
+
+            imgs_html += (
+                f'<img class="food{extra_class}" src="{images[menu]}" '
+                f'style="bottom:{bottom}px; left:{left}px; '
+                f'transform: rotate({rotate}deg); z-index:{i + 1};">'
+            )
+
+        slots_html += (
+            f'<div class="slot" style="height:{slot_height}px;">'
+            f'{imgs_html}'
+            f'<div class="slot-label">{menu} × {layers}층</div>'
+            f'</div>'
+        )
+
+    return css + f'<div class="tray">{slots_html}</div>'
+
+
+# 11. 쌓인 연출 알림 보여 주기 (버튼을 누른 직후에만 나타나요)
 if st.session_state["message"]:
     st.success(st.session_state["message"])
 if st.session_state["balloons"]:
     st.balloons()
     st.session_state["balloons"] = False   # 풍선은 한 번만 터뜨려요.
 
-# 11. 메뉴를 한 줄씩 보여 주기 (투표 기능 + 메뉴 사진)
+# 12. 메뉴를 한 줄씩 보여 주기 (투표 기능 + 메뉴 사진)
 for menu in menus:
     # 화면을 세 칸으로 나눠요 (그림 / 메뉴 이름 / 하트 버튼)
     col_img, col_name, col_btn = st.columns([2, 3, 2])
@@ -109,25 +209,18 @@ for menu in menus:
             args=(menu,),             # 함수에 전달할 값(메뉴 이름)
         )
 
-# 12. 식판 보여 주기
+# 13. 식판 보여 주기
 st.markdown("---")
 st.subheader("🍱 우리 반 식판")
 
-# 층수 = 하트 수 // STACK_UNIT (몫). 층이 1 이상인 메뉴만 식판에 올려요.
-stacked_menus = [m for m in menus if st.session_state["hearts"][m] // STACK_UNIT >= 1]
+# 층이 1 이상인 메뉴가 하나라도 있는지 확인해요.
+has_stack = any(st.session_state["hearts"][m] // STACK_UNIT >= 1 for m in menus)
 
-if not stacked_menus:
+if not has_stack:
     st.info(f"하트가 {STACK_UNIT}개 모이면 식판에 메뉴가 쌓여요. 하트를 눌러 보세요!")
 else:
-    # 식판처럼 칸을 나눠서 메뉴마다 한 칸씩 보여 줘요.
-    tray_cols = st.columns(len(stacked_menus))
-    for col, menu in zip(tray_cols, stacked_menus):
-        layers = st.session_state["hearts"][menu] // STACK_UNIT
-        with col:
-            st.caption(f"{menu} × {layers}층")
-            # 층수만큼 그림을 차곡차곡 쌓아요.
-            for _ in range(layers):
-                show_image(menu, 70)
+    # HTML을 화면에 그리려면 unsafe_allow_html=True가 필요해요.
+    st.markdown(build_tray_html(), unsafe_allow_html=True)
 
-# 13. 안내 문구
+# 14. 안내 문구
 st.caption("마음에 드는 메뉴의 하트 버튼을 눌러 보세요!")
