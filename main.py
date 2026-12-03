@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 두근두근 급식실 - 스트림릿 앱 (실제 식판에 음식이 쌓이는 연출 버전)
+# 두근두근 급식실 - 스트림릿 앱 (인기 순위 시각화 버전)
 # 실행 방법(내 컴퓨터): streamlit run main.py
 
 import streamlit as st
@@ -41,6 +41,9 @@ STACK_UNIT = 5
 # 식판에 눈에 보이게 쌓을 최대 층수 (너무 높아지면 화면이 길어져요)
 MAX_VISIBLE_LAYERS = 8
 
+# 순위별 메달과 색깔 (1위, 2위, 3위)
+MEDALS = ["🥇", "🥈", "🥉"]
+
 # 7. 저장 공간 만들기
 # session_state는 버튼을 눌러 화면이 새로고침되어도 값을 기억해 주는 저장소예요.
 if "hearts" not in st.session_state:
@@ -54,7 +57,6 @@ if "last_stacked" not in st.session_state:
 
 
 # 8. 그림을 안전하게 보여 주는 함수
-# 그림을 불러오다 오류가 나도 앱 전체가 멈추지 않도록 try/except를 써요.
 def show_image(menu_name, width):
     try:
         st.image(images[menu_name], width=width)
@@ -73,7 +75,6 @@ def add_heart(menu_name):
         layer = new_count // STACK_UNIT   # 몇 층째인지 (몫)
         st.session_state["message"] = f"🎉 {menu_name}이(가) 식판에 {layer}층째 쌓였어요!"
         st.session_state["balloons"] = True
-        # 방금 쌓인 층을 기억해 두면, 그 층에만 '떨어지는' 애니메이션을 줄 수 있어요.
         st.session_state["last_stacked"] = (menu_name, layer)
     else:
         st.session_state["message"] = ""
@@ -81,9 +82,27 @@ def add_heart(menu_name):
         st.session_state["last_stacked"] = None
 
 
-# 10. 식판 HTML을 만들어 주는 함수
+# 10. 순위를 계산하는 함수
+# 층이 쌓인 메뉴만 대상으로, 하트 수가 많은 순서대로 순위를 매겨요.
+# 하트 수가 같으면 같은 순위(공동 순위)를 줘요.
+def get_ranks():
+    hearts = st.session_state["hearts"]
+    stacked = [m for m in menus if hearts[m] // STACK_UNIT >= 1]
+    # 하트 수가 많은 순서로 정렬해요.
+    stacked.sort(key=lambda m: hearts[m], reverse=True)
+
+    ranks = {}   # '메뉴 이름' -> 순위 (1, 2, 3, ...)
+    for i, m in enumerate(stacked):
+        if i > 0 and hearts[m] == hearts[stacked[i - 1]]:
+            ranks[m] = ranks[stacked[i - 1]]   # 앞 메뉴와 하트 수가 같으면 같은 순위
+        else:
+            ranks[m] = i + 1
+    return ranks
+
+
+# 11. 식판 HTML을 만들어 주는 함수
 def build_tray_html():
-    # (1) CSS 꾸미기 규칙: 식판 모양, 접시 모양 그림, 떨어지는 애니메이션
+    # (1) CSS 꾸미기 규칙: 식판 모양, 접시 모양 그림, 애니메이션, 1위 강조
     css = """
 <style>
 .tray {
@@ -104,6 +123,17 @@ def build_tray_html():
   background: #e9ecef;
   border-radius: 18px;
   box-shadow: inset 0 4px 10px rgba(0,0,0,0.3);
+}
+/* 1위 칸: 금색 테두리 + 반짝이는 빛 + 더 넓은 칸 */
+.slot.first {
+  width: 160px;
+  background: #fff8db;
+  border: 4px solid #f5b700;
+  animation: glow 1.6s ease-in-out infinite alternate;
+}
+@keyframes glow {
+  from { box-shadow: inset 0 4px 10px rgba(0,0,0,0.2), 0 0 6px #f5b700; }
+  to   { box-shadow: inset 0 4px 10px rgba(0,0,0,0.2), 0 0 22px #ffd43b; }
 }
 .food {
   position: absolute;
@@ -128,12 +158,23 @@ def build_tray_html():
   font-size: 12px;
   color: #495057;
 }
+/* 순위 메달 (칸 왼쪽 위 모서리) */
+.medal {
+  position: absolute;
+  top: -14px;
+  left: -10px;
+  font-size: 30px;
+  z-index: 100;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.4));
+}
 </style>
 """
 
     # (2) 층마다 조금씩 다르게 보이도록 좌우 위치와 기울기 값을 미리 정해 둬요.
     x_offsets = [0, 8, -8, 5, -5, 10, -10, 3]
     rotations = [0, 6, -6, 10, -10, 4, -4, 8]
+
+    ranks = get_ranks()   # 메뉴별 순위
 
     # (3) 층이 1 이상인 메뉴마다 칸(slot)을 하나씩 만들어요.
     slots_html = ""
@@ -142,15 +183,21 @@ def build_tray_html():
         if layers < 1:
             continue
 
+        rank = ranks[menu]
+
+        # 1위면 칸을 더 넓게(160px) 만들어요. 그림 위치도 그만큼 가운데로 맞춰요.
+        is_first = (rank == 1)
+        slot_class = "slot first" if is_first else "slot"
+        center_shift = 15 if is_first else 0
+
         visible = min(layers, MAX_VISIBLE_LAYERS)
-        layer_gap = 16                                  # 층 사이 간격(픽셀)
+        layer_gap = 16                                      # 층 사이 간격(픽셀)
         slot_height = 84 + (visible - 1) * layer_gap + 40   # 칸 높이 계산
 
         imgs_html = ""
         for i in range(visible):
-            # 아래층일수록 아래쪽에, 위층일수록 위쪽에 놓아요.
             bottom = 24 + i * layer_gap
-            left = 23 + x_offsets[i % len(x_offsets)]
+            left = 23 + center_shift + x_offsets[i % len(x_offsets)]
             rotate = rotations[i % len(rotations)]
 
             # 방금 쌓인 층이면 떨어지는 애니메이션 클래스를 붙여요.
@@ -164,8 +211,14 @@ def build_tray_html():
                 f'transform: rotate({rotate}deg); z-index:{i + 1};">'
             )
 
+        # 1~3위면 메달을 붙여요.
+        medal_html = ""
+        if rank <= 3:
+            medal_html = f'<div class="medal">{MEDALS[rank - 1]}</div>'
+
         slots_html += (
-            f'<div class="slot" style="height:{slot_height}px;">'
+            f'<div class="{slot_class}" style="height:{slot_height}px;">'
+            f'{medal_html}'
             f'{imgs_html}'
             f'<div class="slot-label">{menu} × {layers}층</div>'
             f'</div>'
@@ -174,14 +227,63 @@ def build_tray_html():
     return css + f'<div class="tray">{slots_html}</div>'
 
 
-# 11. 쌓인 연출 알림 보여 주기 (버튼을 누른 직후에만 나타나요)
+# 12. 인기 막대그래프 HTML을 만들어 주는 함수
+# 메뉴별 하트 수를 가로 막대로 비교해서 보여 줘요.
+def build_bar_html():
+    hearts = st.session_state["hearts"]
+    max_hearts = max(hearts.values())   # 가장 많은 하트 수 (막대 길이의 기준)
+
+    css = """
+<style>
+.bar-row { display: flex; align-items: center; margin: 6px 0; }
+.bar-name { width: 150px; font-size: 14px; }
+.bar-track {
+  flex: 1;
+  background: #e9ecef;
+  border-radius: 10px;
+  height: 22px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #ff8fa3, #ff4d6d);
+  transition: width 0.5s;
+}
+.bar-fill.top { background: linear-gradient(90deg, #ffd43b, #f59f00); }
+.bar-num { width: 50px; text-align: right; font-size: 14px; }
+</style>
+"""
+
+    rows_html = ""
+    # 하트가 많은 순서로 보여 줘요.
+    sorted_menus = sorted(menus, key=lambda m: hearts[m], reverse=True)
+    for m in sorted_menus:
+        # 막대 길이(%) = 내 하트 수 / 최대 하트 수 * 100
+        percent = (hearts[m] / max_hearts * 100) if max_hearts > 0 else 0
+        # 1등(하트가 1개 이상이면서 최대값)이면 금색 막대
+        top_class = " top" if (hearts[m] == max_hearts and max_hearts > 0) else ""
+        rows_html += (
+            f'<div class="bar-row">'
+            f'<div class="bar-name">{m}</div>'
+            f'<div class="bar-track">'
+            f'<div class="bar-fill{top_class}" style="width:{percent}%;"></div>'
+            f'</div>'
+            f'<div class="bar-num">❤️ {hearts[m]}</div>'
+            f'</div>'
+        )
+
+    return css + rows_html
+
+
+# 13. 쌓인 연출 알림 보여 주기 (버튼을 누른 직후에만 나타나요)
 if st.session_state["message"]:
     st.success(st.session_state["message"])
 if st.session_state["balloons"]:
     st.balloons()
     st.session_state["balloons"] = False   # 풍선은 한 번만 터뜨려요.
 
-# 12. 메뉴를 한 줄씩 보여 주기 (투표 기능 + 메뉴 사진)
+# 14. 메뉴를 한 줄씩 보여 주기 (투표 기능 + 메뉴 사진)
 for menu in menus:
     # 화면을 세 칸으로 나눠요 (그림 / 메뉴 이름 / 하트 버튼)
     col_img, col_name, col_btn = st.columns([2, 3, 2])
@@ -209,7 +311,7 @@ for menu in menus:
             args=(menu,),             # 함수에 전달할 값(메뉴 이름)
         )
 
-# 13. 식판 보여 주기
+# 15. 식판 보여 주기
 st.markdown("---")
 st.subheader("🍱 우리 반 식판")
 
@@ -222,5 +324,11 @@ else:
     # HTML을 화면에 그리려면 unsafe_allow_html=True가 필요해요.
     st.markdown(build_tray_html(), unsafe_allow_html=True)
 
-# 14. 안내 문구
+# 16. 인기 막대그래프 보여 주기 (하트가 하나라도 있을 때만)
+if sum(st.session_state["hearts"].values()) > 0:
+    st.markdown("---")
+    st.subheader("📊 오늘의 인기 메뉴")
+    st.markdown(build_bar_html(), unsafe_allow_html=True)
+
+# 17. 안내 문구
 st.caption("마음에 드는 메뉴의 하트 버튼을 눌러 보세요!")
