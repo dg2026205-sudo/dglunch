@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 두근두근 급식실 - 스트림릿 앱 (식판 쌓기 연출 추가 버전)
+# 두근두근 급식실 - 스트림릿 앱 (식판 쌓기 연출 + 오류 수정 버전)
 # 실행 방법(내 컴퓨터): streamlit run main.py
 
 import streamlit as st
@@ -48,7 +48,5 @@ if "balloons" not in st.session_state:
     st.session_state["balloons"] = False                       # 풍선 효과 여부
 
 
-# 8. 하트 버튼을 눌렀을 때 실행되는 함수
-def add_heart(menu_name):
-    # 해당 메뉴의 하트 수를 1 올려요.
-    st.session_state["hearts"][menu_name] += 1
+# 8. 그림을 안전하게 보여 주는 함수
+# 그림을 불러오다 오류가 나도 앱 전체가 멈추지
