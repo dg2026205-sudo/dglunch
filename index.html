@@ -1,282 +1,107 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>당곡고등학교 급식</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>두근두근 급식실</title>
   <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 24px 12px;
-      font-family: system-ui, "Malgun Gothic", sans-serif;
-      background: #f2f5f9;
-      color: #222;
-    }
-    main {
-      max-width: 600px;
-      margin: 0 auto;
-      padding: 24px 16px;
-      background: #fff;
-      border-radius: 16px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-      text-align: center;
-    }
-    h1 { font-size: 1.4rem; margin-top: 0; }
-    input { font: inherit; padding: 8px 12px; }
-
-    /* 왼쪽은 메뉴, 오른쪽은 요리사 */
-    .content { display: flex; gap: 12px; align-items: flex-start; }
-    .menu-area { flex: 1; min-width: 0; }
-    .chef-area { width: 45%; max-width: 230px; }
-
-    ul { list-style: none; padding: 0; }
-    li { margin-bottom: 8px; }
-    li button {
-      width: 100%;
-      padding: 10px;
-      font: inherit;
-      background: #f8fafc;
-      border: 1px solid #dbe2ea;
-      border-radius: 10px;
-      cursor: pointer;
-    }
-    li button:hover { background: #eef4ff; }
-    li button.selected { background: #dbeafe; border-color: #2563eb; }
-    #calorie { font-weight: bold; color: #2563eb; }
-
-    .bubble {
-      position: relative;
-      margin: 16px 0 14px;
-      padding: 12px;
-      background: #fff8e1;
-      border: 2px solid #f5b942;
-      border-radius: 14px;
-      font-size: 0.95rem;
-      line-height: 1.5;
-      word-break: keep-all;
-    }
-    /* 말풍선 꼬리 */
-    .bubble::after {
-      content: "";
-      position: absolute;
-      left: 50%;
-      bottom: -8px;
-      width: 12px;
-      height: 12px;
-      background: #fff8e1;
-      border-right: 2px solid #f5b942;
-      border-bottom: 2px solid #f5b942;
-      transform: translateX(-50%) rotate(45deg);
-    }
-    .chef-area svg { width: 100%; max-width: 160px; }
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 24px auto; padding: 0 16px; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; }
+    button { font-size: 16px; padding: 6px 14px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
   </style>
 </head>
 <body>
-  <main>
-    <h1>🍚 당곡고등학교 점심</h1>
-    <label for="date">날짜</label>
-    <input type="date" id="date">
-    <p id="message" aria-live="polite"></p>
-
-    <div class="content">
-      <div class="menu-area">
-        <ul id="menu"></ul>
-        <p id="calorie"></p>
-      </div>
-
-      <div class="chef-area">
-        <div class="bubble" id="bubble" aria-live="polite"></div>
-
-        <!-- 요리사 그림 -->
-        <svg viewBox="0 0 160 250" role="img" aria-label="요리사">
-          <!-- 다리와 신발 -->
-          <rect x="55" y="190" width="20" height="45" fill="#374151"/>
-          <rect x="85" y="190" width="20" height="45" fill="#374151"/>
-          <ellipse cx="62" cy="237" rx="17" ry="8" fill="#111827"/>
-          <ellipse cx="98" cy="237" rx="17" ry="8" fill="#111827"/>
-          <!-- 팔 -->
-          <path d="M50 125 L22 170" stroke="#cbd5e1" stroke-width="20" stroke-linecap="round"/>
-          <path d="M110 125 L138 165" stroke="#cbd5e1" stroke-width="20" stroke-linecap="round"/>
-          <circle cx="20" cy="175" r="9" fill="#f6c8a0"/>
-          <circle cx="140" cy="170" r="9" fill="#f6c8a0"/>
-          <!-- 국자 -->
-          <path d="M140 170 L148 120" stroke="#6b7280" stroke-width="5" stroke-linecap="round"/>
-          <circle cx="149" cy="115" r="10" fill="#9ca3af"/>
-          <!-- 몸 -->
-          <rect x="45" y="108" width="70" height="90" rx="16" fill="#fff" stroke="#94a3b8" stroke-width="3"/>
-          <path d="M62 110 L80 130 L98 110 Z" fill="#ef4444"/>
-          <circle cx="70" cy="145" r="4" fill="#475569"/>
-          <circle cx="90" cy="145" r="4" fill="#475569"/>
-          <circle cx="70" cy="165" r="4" fill="#475569"/>
-          <circle cx="90" cy="165" r="4" fill="#475569"/>
-          <!-- 얼굴 -->
-          <circle cx="80" cy="80" r="33" fill="#f6c8a0"/>
-          <circle cx="68" cy="76" r="4" fill="#222"/>
-          <circle cx="92" cy="76" r="4" fill="#222"/>
-          <path d="M67 93 Q80 106 93 93" fill="none" stroke="#9a3412" stroke-width="3" stroke-linecap="round"/>
-          <!-- 모자 -->
-          <g fill="#fff" stroke="#94a3b8" stroke-width="3">
-            <circle cx="60" cy="33" r="19"/>
-            <circle cx="100" cy="33" r="19"/>
-            <circle cx="80" cy="25" r="22"/>
-            <rect x="53" y="35" width="54" height="22" rx="3"/>
-          </g>
-        </svg>
-      </div>
-    </div>
-  </main>
+  <h1>두근두근 급식실</h1>
+  <p id="info">오늘 메뉴를 불러오는 중…</p>
+  <div id="menus"></div>
 
   <script>
-    const API_URL = "https://open.neis.go.kr/hub/mealServiceDietInfo";
+    // 구글 시트 웹 앱 주소 (이 파일은 누구나 볼 수 있으니 이름이나 학번은 저장하지 않는다)
+    const SHEET_URL = "https://script.google.com/macros/s/AKfycbzjnlxlYYTwGsDpQ71Y5KVc0ww-VqNea1y-baN4uNZMFcjLMr7U8rqZ6gOvgFs-tQXv/exec";
 
-    const dateInput = document.getElementById("date");
-    const message = document.getElementById("message");
-    const menu = document.getElementById("menu");
-    const calorie = document.getElementById("calorie");
-    const bubble = document.getElementById("bubble");
-
-    let latestRequest = 0; // 가장 마지막 요청 번호
-
-    // [음식 이름 규칙, 설명] - 위에 있는 규칙부터 검사
-    const DESCRIPTIONS = [
-      [/떡볶이/, "떡을 양념에 졸여 만든 인기 분식이에요. 쫄깃한 식감이 매력이죠."],
-      [/돈[까가]스|커틀릿/, "고기에 빵가루를 입혀 바삭하게 익힌 요리예요."],
-      [/탕수/, "튀긴 재료에 새콤달콤한 소스를 곁들인 요리예요."],
-      [/카레/, "여러 가지 향신료와 채소가 어우러진 요리예요."],
-      [/스파게티|파스타/, "면을 소스와 함께 즐기는 이탈리아식 요리예요."],
-      [/비빔밥/, "밥에 여러 재료를 넣고 비벼 먹어요."],
-      [/볶음밥/, "밥을 여러 재료와 함께 기름에 볶은 요리예요."],
-      [/(국수|우동|냉면|라면|짬뽕)$/, "후루룩 즐기는 면 요리예요."],
-      [/(김치|깍두기|겉절이|석박지)$/, "아삭하고 새콤매콤한 김치류 반찬이에요."],
-      [/(찌개|전골)$/, "건더기를 넣고 진하게 끓인 따뜻한 요리예요."],
-      [/(국|탕)$/, "따뜻한 국물로 밥과 잘 어울려요."],
-      [/(밥|라이스)$/, "든든한 에너지를 주는 탄수화물이 많은 주식이에요."],
-      [/죽$/, "곡물을 푹 끓여 부드럽게 먹는 음식이에요."],
-      [/(무침|나물|생채)$/, "재료를 양념에 조물조물 무친 반찬이에요."],
-      [/샐러드/, "채소나 과일을 소스와 함께 먹는 산뜻한 음식이에요."],
-      [/볶음$/, "재료를 센 불에 볶아 맛을 낸 반찬이에요."],
-      [/(조림|찜)$/, "양념이 속까지 배도록 익힌 요리예요."],
-      [/구이$/, "불이나 오븐에 구워 고소한 맛을 살린 요리예요."],
-      [/(튀김|강정|까스)$/, "기름에 튀겨 고소하고 바삭한 맛을 내요."],
-      [/(전|부침)$/, "반죽이나 달걀옷을 입혀 지진 음식이에요."],
-      [/우유|요구르트|요거트/, "칼슘을 섭취할 수 있는 유제품이에요."],
-      [/주스|에이드|식혜|수정과/, "식사와 함께 마시는 시원한 음료예요."],
-      [/사과|바나나|오렌지|포도|수박|딸기|귤|파인애플|키위|멜론|참외/, "상큼한 후식으로 좋은 과일 메뉴예요."],
-      [/케이크|빵|쿠키|푸딩|아이스/, "달콤한 간식이나 후식이에요."]
-    ];
-
-    function describe(name) {
-      // 괄호 내용과 끝에 붙은 기호는 빼고 검사
-      const key = name
-        .replace(/\([^)]*\)/g, "")
-        .replace(/[^가-힣]+$/, "")
-        .trim();
-      const found = DESCRIPTIONS.find(([pattern]) => pattern.test(key));
-      return found ? found[1] : "이 메뉴는 아직 제가 설명을 준비하지 못했어요. 직접 맛보며 알아볼까요?";
-    }
-
-    // 말풍선 내용 바꾸기
-    function say(title, text) {
-      const strong = document.createElement("strong");
-      strong.textContent = title;
-      bubble.replaceChildren(strong, document.createElement("br"), text);
-    }
-
-    // 한국 시간 기준 오늘 날짜 (YYYY-MM-DD)
-    function getKoreaToday() {
-      const parts = new Intl.DateTimeFormat("en-US", {
-        timeZone: "Asia/Seoul",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-      }).formatToParts(new Date());
-
-      const get = type => parts.find(p => p.type === type).value;
-      return `${get("year")}-${get("month")}-${get("day")}`;
-    }
-
-    // 메뉴 문자열을 배열로 바꾸고 알레르기 번호 제거
-    function parseMenu(text) {
-      return text
-        .split(/<br\s*\/?>/i)
-        .map(item => item.replace(/\s*\(\s*\d[\d.\s]*\)/g, "").trim())
-        .filter(item => item !== "");
-    }
-
-    // 메뉴 버튼 만들기
-    function addMenuItem(name) {
-      const li = document.createElement("li");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = name;
-
-      button.addEventListener("click", () => {
-        menu.querySelector(".selected")?.classList.remove("selected");
-        button.classList.add("selected");
-        say(name, describe(name));
-      });
-
-      li.appendChild(button);
-      menu.appendChild(li);
-    }
-
-    async function loadMeal() {
-      const requestId = ++latestRequest;
-
-      menu.replaceChildren();
-      calorie.textContent = "";
-      say("요리사", "잠깐만 기다려 주세요!");
-
-      if (!dateInput.value) {
-        message.textContent = "날짜를 선택해 주세요.";
-        say("요리사", "날짜를 골라 주세요.");
-        return;
-      }
-      message.textContent = "불러오는 중...";
-
-      const params = new URLSearchParams({
-        Type: "json",
-        ATPT_OFCDC_SC_CODE: "B10",
-        SD_SCHUL_CODE: "7010073",
-        MMEAL_SC_CODE: "2",
-        MLSV_YMD: dateInput.value.replaceAll("-", "")
-      });
-
+    // 시트와 주고받는 함수. 연결하지 못하면 화면 맨 위에 빨간 글씨로 알려 준다
+    //   저장: await callSheet({ date: 급식 날짜 여덟 자리, menu: 메뉴 이름 })
+    //   읽기: (await callSheet({ date: 급식 날짜 여덟 자리 })).counts  →  { 메뉴 이름: 하트 수 }
+    async function callSheet(values) {
+      const notice = document.getElementById("sheetNotice") || document.createElement("p");
+      notice.id = "sheetNotice";
+      notice.style = "color: #c00; background: #fff; position: sticky; top: 0; margin: 0;";
+      document.body.prepend(notice);
+      if (values.menu) { notice.textContent = ""; document.body.inert = true; }   // 저장하는 동안 두 번 눌리지 않게 잠근다
+      let result;
       try {
-        const response = await fetch(`${API_URL}?${params}`);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
+        result = await (await fetch(SHEET_URL + "?" + new URLSearchParams(values))).json();
+      } catch (e) {
+        result = { ok: false, error: "시트에 연결하지 못했습니다. SHEET_URL과 웹 앱 권한(모든 사용자)을 확인하세요." };
+      }
+      if (values.menu) document.body.inert = false;
+      if (!result.ok) notice.textContent = "⚠️ " + result.error;
+      return { counts: {}, ...result };
+    }
 
-        // 그사이 날짜를 바꿨다면 이전 결과는 버림
-        if (requestId !== latestRequest) return;
+    const NEIS = "https://open.neis.go.kr/hub/mealServiceDietInfo";
+    const DAY = 24 * 60 * 60 * 1000;
+    const ymd = date => date.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }).replaceAll("-", "");
 
-        if (data.RESULT?.CODE === "INFO-200") {
-          message.textContent = "이 날은 급식이 없어요.";
-          say("요리사", "오늘 고른 날짜에는 요리를 쉬어요.");
-          return;
-        }
-        if (!data.mealServiceDietInfo) {
-          throw new Error(data.RESULT?.MESSAGE ?? "알 수 없는 응답");
-        }
+    // 오늘 급식을 찾는다. 오늘 급식이 없으면(주말 · 방학) 1주씩 거슬러 올라가 가장 최근 급식을 찾는다
+    async function getMeal() {
+      for (let week = 0; week < 15; week++) {
+        const end = new Date(Date.now() - 7 * week * DAY);
+        const params = new URLSearchParams({
+          Type: "json", ATPT_OFCDC_SC_CODE: "B10", SD_SCHUL_CODE: "7010073", MMEAL_SC_CODE: "2",
+          MLSV_FROM_YMD: ymd(new Date(end.getTime() - 6 * DAY)), MLSV_TO_YMD: ymd(end),
+        });
+        const data = await (await fetch(NEIS + "?" + params)).json();
+        if (!data.mealServiceDietInfo) continue;                // 이 주에는 급식이 없다
+        const row = data.mealServiceDietInfo[1].row.at(-1);     // 날짜순으로 오므로 마지막 줄이 가장 최근
+        // 메뉴는 <br/>로 이어져 온다. 나누고, 뒤의 (알레르기 번호)를 지운다
+        const menus = row.DDISH_NM.split("<br/>").map(item => item.replace(/\([0-9.\s]*\)/g, "").trim()).filter(item => item);
+        return { day: row.MLSV_YMD, menus: menus };
+      }
+      return null;
+    }
 
-        const meal = data.mealServiceDietInfo[1].row[0];
+    // 화면에 보일 안내: 오늘 급식이 아니면 며칠 급식인지 알려 준다
+    function label(day) {
+      const date = `${Number(day.slice(4, 6))}월 ${Number(day.slice(6, 8))}일`;
+      return day === ymd(new Date()) ? `오늘(${date}) 점심입니다.` : `오늘은 급식이 없어 최근 급식(${date})을 보여 줍니다.`;
+    }
 
-        parseMenu(meal.DDISH_NM).forEach(addMenuItem);
-        calorie.textContent = `칼로리: ${meal.CAL_INFO}`;
-        message.textContent = "";
-        say("요리사", "궁금한 메뉴를 눌러 보세요!");
-      } catch (error) {
-        if (requestId !== latestRequest) return;
-        console.error(error);
-        message.textContent = "급식 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
-        say("요리사", "메뉴를 가져오지 못했어요.");
+    let hearts = null;   // 시트에서 읽어 온 메뉴별 하트 수 (아직 못 읽었으면 null)
+
+    function draw(meal) {
+      const box = document.getElementById("menus");
+      box.innerHTML = "";
+      for (const menu of meal.menus) {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = `<span>${menu}</span>`;
+        const button = document.createElement("button");
+        button.textContent = hearts ? `❤️ ${hearts[menu] || 0}` : "❤️ …";
+        button.onclick = async () => {
+          const result = await callSheet({ date: meal.day, menu: menu });   // 저장
+          if (result.ok) await loadHearts(meal);                            // 저장에 성공하면 다시 읽기
+        };
+        row.append(button);
+        box.append(row);
       }
     }
 
-    dateInput.value = getKoreaToday();
-    dateInput.addEventListener("change", loadMeal);
-    loadMeal();
+    // 시트에서 하트 수를 읽어 와 화면을 다시 그린다
+    async function loadHearts(meal) {
+      const result = await callSheet({ date: meal.day });
+      if (!result.ok) return;   // 읽기에 실패하면 화면의 숫자를 그대로 둔다
+      hearts = result.counts;
+      draw(meal);
+    }
+
+    getMeal().then(meal => {
+      const info = document.getElementById("info");
+      if (!meal) { info.textContent = "급식을 찾지 못했습니다."; return; }
+      info.textContent = label(meal.day) + " 좋아하는 메뉴에 하트를 눌러 주세요.";
+      draw(meal);         // 메뉴를 먼저 보여 주고
+      loadHearts(meal);   // 하트 수를 채운다
+    }).catch(() => { document.getElementById("info").textContent = "나이스에 연결하지 못했습니다. 잠시 뒤 새로고침하세요."; });
   </script>
 </body>
 </html>
