@@ -6,8 +6,11 @@
   <title>두근두근 급식실</title>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 600px; margin: 24px auto; padding: 0 16px; }
-    .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; }
-    button { font-size: 16px; padding: 6px 14px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #eee; }
+    button { font-size: 16px; padding: 6px 14px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; white-space: nowrap; }
+    .speech { display: inline-block; margin-top: 4px; padding: 4px 10px; border-radius: 12px; font-size: 14px; }
+    .thanks { background: #ffe3ea; }
+    .please { background: #e8f0ff; }
   </style>
 </head>
 <body>
@@ -72,17 +75,37 @@
     function draw(meal) {
       const box = document.getElementById("menus");
       box.innerHTML = "";
+
+      // 오늘 메뉴의 평균 하트 수를 구한다
+      let average = 0;
+      if (hearts) {
+        const total = meal.menus.reduce((sum, menu) => sum + Number(hearts[menu] || 0), 0);
+        average = total / meal.menus.length;
+      }
+
       for (const menu of meal.menus) {
         const row = document.createElement("div");
         row.className = "row";
-        row.innerHTML = `<span>${menu}</span>`;
+        const name = document.createElement("div");
+        name.innerHTML = `<span>${menu}</span>`;
+
+        // 하트 수를 읽어 온 뒤에만 급식이 말한다
+        if (hearts) {
+          const count = Number(hearts[menu] || 0);
+          const popular = count > 0 && count >= average;
+          const speech = document.createElement("div");
+          speech.className = popular ? "speech thanks" : "speech please";
+          speech.textContent = popular ? "🥰 뽑아 줘서 고마워! 맛있게 먹어 줘!" : "🥺 나도 맛있어! 나를 뽑아 줘!";
+          name.append(document.createElement("br"), speech);
+        }
+
         const button = document.createElement("button");
         button.textContent = hearts ? `❤️ ${hearts[menu] || 0}` : "❤️ …";
         button.onclick = async () => {
           const result = await callSheet({ date: meal.day, menu: menu });   // 저장
           if (result.ok) await loadHearts(meal);                            // 저장에 성공하면 다시 읽기
         };
-        row.append(button);
+        row.append(name, button);
         box.append(row);
       }
     }
