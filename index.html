@@ -3,35 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>두근두근 급식실</title>
+  <title>두근두근 급식 선거</title>
   <style>
     * { box-sizing: border-box; }
     html { min-height: 100%; background: linear-gradient(160deg, #ffd43b, #ff922b 45%, #ff4d6d); }
     body { font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px 16px; color: #3b1f1f; }
-    h1 { text-align: center; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 3px 3px 0 #c92a2a; margin: 8px 0 16px; animation: bounce 1.4s ease-in-out infinite; }
+    h1 { text-align: center; font-size: 32px; font-weight: 900; color: #fff; text-shadow: 3px 3px 0 #c92a2a; margin: 8px 0 16px; }
     #info { text-align: center; font-weight: 700; background: #fff9db; border: 3px solid #c92a2a; border-radius: 999px; padding: 10px 18px; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 14px; background: #fff; border-radius: 18px; box-shadow: 0 6px 0 rgba(160, 30, 30, 0.35); font-weight: 800; font-size: 18px; transition: transform 0.15s; }
-    .row:hover { transform: translateY(-3px) rotate(-0.5deg); }
-    button { font-size: 18px; font-weight: 800; padding: 10px 16px; border-radius: 999px; border: none; color: #fff; background: linear-gradient(135deg, #ff6b6b, #e8305a); box-shadow: 0 4px 0 #a61e4d; cursor: pointer; white-space: nowrap; transition: transform 0.1s; }
-    button:hover { transform: scale(1.1); }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 14px; background: #fff; border-radius: 18px; box-shadow: 0 6px 0 rgba(160, 30, 30, 0.35); font-weight: 800; font-size: 18px; }
+    button { font-size: 18px; font-weight: 800; padding: 10px 16px; border-radius: 999px; border: none; color: #fff; background: linear-gradient(135deg, #ff6b6b, #e8305a); box-shadow: 0 4px 0 #a61e4d; cursor: pointer; white-space: nowrap; }
     button:active { transform: translateY(4px); box-shadow: none; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .big { display: block; width: 100%; margin: 16px 0; }
     .speech { display: inline-block; margin-top: 8px; padding: 6px 12px; border-radius: 4px 14px 14px 14px; font-size: 14px; font-weight: 600; }
     .thanks { background: #ffe3ea; border: 2px solid #ff6b81; }
     .please { background: #fff3bf; border: 2px solid #fab005; }
-    @keyframes bounce {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-6px); }
+
+    /* 토론 법정 */
+    #court { position: relative; overflow: hidden; height: 420px; border: 6px solid #5c3310; border-radius: 16px; background: repeating-linear-gradient(90deg, #a0652f 0 60px, #8f5626 60px 64px); }
+    #fighter { position: absolute; bottom: 150px; left: 6%; width: 55%; text-align: center; }
+    #fighter.right { left: auto; right: 6%; }
+    #fighter.center { left: 22%; }
+    #face { font-size: 100px; line-height: 1.2; }
+    #textbox { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 135px; padding: 26px 16px 10px; background: rgba(10, 10, 30, 0.9); border: 3px solid #fff; border-radius: 10px; color: #fff; font-size: 17px; line-height: 1.5; overflow-y: auto; }
+    #speaker { position: absolute; top: 0; left: 0; padding: 2px 14px; background: #1c7ed6; font-size: 14px; font-weight: 800; border-radius: 6px 0 10px 0; }
+    #shout { position: absolute; top: 25%; left: 0; right: 0; text-align: center; font-size: 56px; font-weight: 900; color: #e03131; text-shadow: 3px 3px 0 #fff, -3px -3px 0 #fff, 3px -3px 0 #fff, -3px 3px 0 #fff; opacity: 0; pointer-events: none; z-index: 2; }
+    #shout.show { animation: shout 0.9s ease-out; }
+    #court.shake { animation: shake 0.4s; }
+    @keyframes shout {
+      0% { opacity: 1; transform: scale(2) rotate(-8deg); }
+      25%, 80% { opacity: 1; transform: scale(1) rotate(-8deg); }
+      100% { opacity: 0; }
+    }
+    @keyframes shake {
+      20%, 60% { transform: translateX(-10px); }
+      40%, 80% { transform: translateX(10px); }
     }
     @media (prefers-reduced-motion: reduce) {
-      h1 { animation: none; }
-      .row, button { transition: none; }
+      #court.shake { animation: none; }
     }
   </style>
 </head>
 <body>
-  <h1>🔥 두근두근 급식실 🍱</h1>
-  <p id="info">오늘 메뉴를 불러오는 중…</p>
-  <div id="menus"></div>
+  <h1>🗳️ 두근두근 급식 선거</h1>
+
+  <!-- 투표 화면 -->
+  <section id="voteScreen">
+    <p id="info">오늘 메뉴를 불러오는 중…</p>
+    <button id="debateButton" class="big" disabled>⚖️ 후보자 토론</button>
+    <div id="menus"></div>
+  </section>
+
+  <!-- 토론 화면 -->
+  <section id="debateScreen" hidden>
+    <div id="court">
+      <div id="shout">이의 있소!</div>
+      <div id="fighter"><div id="face"></div></div>
+      <div id="textbox">
+        <div id="speaker"></div>
+        <div id="line"></div>
+      </div>
+    </div>
+    <button id="nextButton" class="big">다음 ▶</button>
+    <button id="backButton" class="big">🗳️ 투표 화면으로 돌아가기</button>
+  </section>
 
   <script>
     // 구글 시트 웹 앱 주소 (이 파일은 누구나 볼 수 있으니 이름이나 학번은 저장하지 않는다)
@@ -98,11 +133,11 @@
         average = total / meal.menus.length;
       }
 
-      for (const menu of meal.menus) {
+      meal.menus.forEach((menu, index) => {
         const row = document.createElement("div");
         row.className = "row";
         const name = document.createElement("div");
-        name.innerHTML = `<span>${menu}</span>`;
+        name.innerHTML = `<span>기호 ${index + 1}번 ${menu}</span>`;
 
         // 하트 수를 읽어 온 뒤에만 급식이 말한다
         if (hearts) {
@@ -122,7 +157,7 @@
         };
         row.append(name, button);
         box.append(row);
-      }
+      });
     }
 
     // 시트에서 하트 수를 읽어 와 화면을 다시 그린다
@@ -133,12 +168,87 @@
       draw(meal);
     }
 
+    // ───── 후보자 토론 ─────
+    const FACES = ["😤", "😎", "🤨", "😠", "🧐", "🤩", "😏"];
+    const APPEALS = [
+      "나를 한 입 먹으면 오후 수업 내내 힘이 날 거야!",
+      "이 향기를 맡아 봐! 급식실의 주인공은 바로 나야!",
+      "씹을수록 살아나는 이 식감! 나를 따라올 후보는 없어!",
+      "내가 식판에 있어야 점심이 완성된다고!",
+    ];
+    const ATTACKS = [
+      "너 혼자서는 점심이 완성되지 않아! 증거는 바로 이 식판이다!",
+      "방금 그 발언은 모순이야! 주인공이라면서 왜 식판 한 칸만 차지하지?",
+      "말만 번지르르하군! 학생들이 제일 먼저 집는 건 바로 나야!",
+      "네 매력은 식으면 끝이잖아! 난 마지막 한 입까지 당당해!",
+    ];
+
+    let script = [];   // 토론 대사 목록
+    let step = 0;      // 지금 보여 주는 대사 번호
+
+    // 메뉴 목록으로 토론 대본을 만든다
+    function makeScript(menus) {
+      const judge = text => ({ name: "재판장 숟가락", face: "🥄", text: text, side: "center" });
+      const lines = [judge("지금부터 급식 후보자 토론을 시작하겠습니다. 땅! 땅! 땅!")];
+
+      menus.forEach((menu, i) => {
+        const rival = (i + 1) % menus.length;   // 다음 번호 후보가 반박한다
+        lines.push({ name: menu, face: FACES[i % FACES.length], text: APPEALS[i % APPEALS.length], side: "left" });
+        if (rival !== i) {
+          lines.push({ name: menus[rival], face: FACES[rival % FACES.length], text: `${menu} 후보! ` + ATTACKS[i % ATTACKS.length], side: "right", objection: true });
+        }
+      });
+
+      lines.push(judge("토론을 마칩니다. 판결은 유권자 여러분의 하트에 맡기겠습니다!"));
+      return lines;
+    }
+
+    // 현재 대사를 화면에 보여 준다
+    function showLine() {
+      const current = script[step];
+      document.getElementById("speaker").textContent = current.name;
+      document.getElementById("line").textContent = current.text;
+      document.getElementById("face").textContent = current.face;
+      document.getElementById("fighter").className = current.side;
+      document.getElementById("nextButton").textContent = step === script.length - 1 ? "🔁 토론 다시 보기" : "다음 ▶";
+
+      const court = document.getElementById("court");
+      const shout = document.getElementById("shout");
+      court.classList.remove("shake");
+      shout.classList.remove("show");
+      if (current.objection) {
+        void court.offsetWidth;   // 애니메이션을 처음부터 다시 실행하기 위한 코드
+        court.classList.add("shake");
+        shout.classList.add("show");
+      }
+    }
+
+    // 투표 화면과 토론 화면을 바꾼다
+    function showDebate(on) {
+      document.getElementById("voteScreen").hidden = on;
+      document.getElementById("debateScreen").hidden = !on;
+    }
+
     getMeal().then(meal => {
       const info = document.getElementById("info");
       if (!meal) { info.textContent = "급식을 찾지 못했습니다."; return; }
-      info.textContent = label(meal.day) + " 좋아하는 메뉴에 하트를 눌러 주세요.";
+      info.textContent = label(meal.day) + " 좋아하는 후보에게 하트를 눌러 주세요.";
       draw(meal);         // 메뉴를 먼저 보여 주고
       loadHearts(meal);   // 하트 수를 채운다
+
+      const debateButton = document.getElementById("debateButton");
+      debateButton.disabled = false;
+      debateButton.onclick = () => {
+        script = makeScript(meal.menus);
+        step = 0;
+        showDebate(true);
+        showLine();
+      };
+      document.getElementById("nextButton").onclick = () => {
+        step = (step + 1) % script.length;
+        showLine();
+      };
+      document.getElementById("backButton").onclick = () => showDebate(false);
     }).catch(() => { document.getElementById("info").textContent = "나이스에 연결하지 못했습니다. 잠시 뒤 새로고침하세요."; });
   </script>
 </body>
