@@ -24,6 +24,12 @@
     .thanks { background: #ffe3ea; border: 2px solid #ff6b81; }
     .please { background: #fff3bf; border: 2px solid #fab005; }
 
+    /* 부정선거 */
+    #cheatButton { background: #343a40; box-shadow: 0 4px 0 #000; }
+    #cheatDialog { width: min(90%, 360px); border: 4px solid #343a40; border-radius: 18px; padding: 20px; text-align: center; }
+    #cheatDialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+    #cheatSelect { width: 100%; font-size: 16px; padding: 10px; }
+
     /* 토론 법정 */
     #title { text-align: center; font-weight: 900; font-size: 20px; background: #fff; border-radius: 12px; padding: 8px; }
     #court { position: relative; overflow: hidden; height: 440px; border: 6px solid #5c3310; border-radius: 16px; background: repeating-linear-gradient(90deg, #a0652f 0 60px, #8f5626 60px 64px); }
@@ -57,7 +63,17 @@
     <p id="info">오늘 메뉴를 불러오는 중…</p>
     <button id="debateButton" class="big" disabled>⚖️ 후보자 토론</button>
     <div id="menus"></div>
+    <button id="cheatButton" class="big" disabled>🕶️ 부정선거</button>
   </section>
+
+  <!-- 부정선거 선택창 -->
+  <dialog id="cheatDialog">
+    <h2>🕶️ 비밀 작전</h2>
+    <p>표를 1개 깎을 후보를 고르세요. (게임 속에서만!)</p>
+    <select id="cheatSelect"></select>
+    <button id="cheatConfirm" class="big">🤫 1표 깎기</button>
+    <button id="cheatCancel" class="big">취소</button>
+  </dialog>
 
   <!-- 토론 화면 -->
   <section id="debateScreen" hidden>
@@ -153,7 +169,17 @@
     }
 
     // ───── 투표 화면 ─────
-    let hearts = null;   // 시트에서 읽어 온 메뉴별 하트 수 (아직 못 읽었으면 null)
+    let hearts = null;   // 메뉴별 득표수 = 하트 - 감표 (아직 못 읽었으면 null)
+
+    const CHEAT = "감표:";   // 시트에 감표를 저장할 때 메뉴 이름 앞에 붙이는 말
+    let cheated = sessionStorage.getItem("cheated") === "yes";   // 이번 접속에서 이미 썼는지
+
+    // 부정선거 버튼의 상태를 정한다
+    function updateCheatButton() {
+      const button = document.getElementById("cheatButton");
+      button.disabled = cheated || !hearts;
+      button.textContent = cheated ? "🚔 부정선거 기회를 이미 썼어요" : "🕶️ 부정선거";
+    }
 
     function draw(meal) {
       const box = document.getElementById("menus");
@@ -200,14 +226,53 @@
         row.append(image, name, button);
         box.append(row);
       });
+      updateCheatButton();
     }
 
-    // 시트에서 하트 수를 읽어 와 화면을 다시 그린다
+    // 시트에서 읽어 와 득표수를 계산하고 화면을 다시 그린다
     async function loadHearts(meal) {
       const result = await callSheet({ date: meal.day });
       if (!result.ok) return;   // 읽기에 실패하면 화면의 숫자를 그대로 둔다
-      hearts = result.counts;
+      hearts = {};
+      for (const menu of meal.menus) {
+        const plus = Number(result.counts[menu] || 0);
+        const minus = Number(result.counts[CHEAT + menu] || 0);
+        hearts[menu] = Math.max(0, plus - minus);   // 0보다 작아지지 않게
+      }
       draw(meal);
+    }
+
+    // ───── 부정선거 ─────
+    function setupCheat(meal) {
+      const dialog = document.getElementById("cheatDialog");
+      const select = document.getElementById("cheatSelect");
+
+      document.getElementById("cheatButton").onclick = () => {
+        const targets = meal.menus.filter(menu => hearts[menu] > 0);   // 표가 있는 후보만
+        if (targets.length === 0) { alert("아직 깎을 표가 없어요!"); return; }
+        select.innerHTML = "";
+        for (const menu of targets) {
+          select.add(new Option(`${menu} (${hearts[menu]}표)`, menu));
+        }
+        dialog.showModal();
+      };
+
+      document.getElementById("cheatCancel").onclick = () => dialog.close();
+
+      document.getElementById("cheatConfirm").onclick = async () => {
+        const menu = select.value;
+        dialog.close();
+        cheated = true;   // 두 번 누르지 못하게 먼저 표시한다
+        updateCheatButton();
+        const result = await callSheet({ date: meal.day, menu: CHEAT + menu });
+        if (result.ok) {
+          sessionStorage.setItem("cheated", "yes");
+          await loadHearts(meal);
+        } else {
+          cheated = false;   // 저장에 실패하면 기회를 돌려준다
+          updateCheatButton();
+        }
+      };
     }
 
     // ───── 후보자 토론 ─────
@@ -298,6 +363,7 @@
       const info = document.getElementById("info");
       if (!meal) { info.textContent = "급식을 찾지 못했습니다."; return; }
       info.textContent = label(meal.day) + " 좋아하는 후보에게 하트를 눌러 주세요.";
+      setupCheat(meal);
       draw(meal);         // 메뉴를 먼저 보여 주고
       loadHearts(meal);   // 하트 수를 채운다
 
