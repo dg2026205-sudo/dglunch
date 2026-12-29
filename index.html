@@ -10,22 +10,27 @@
     body { font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px 16px; color: #3b1f1f; }
     h1 { text-align: center; font-size: 32px; font-weight: 900; color: #fff; text-shadow: 3px 3px 0 #c92a2a; margin: 8px 0 16px; }
     #info { text-align: center; font-weight: 700; background: #fff9db; border: 3px solid #c92a2a; border-radius: 999px; padding: 10px 18px; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 14px; background: #fff; border-radius: 18px; box-shadow: 0 6px 0 rgba(160, 30, 30, 0.35); font-weight: 800; font-size: 18px; }
+    .row { display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 14px; background: #fff; border-radius: 18px; box-shadow: 0 6px 0 rgba(160, 30, 30, 0.35); font-weight: 800; font-size: 17px; }
+    .row.first { border: 4px solid #fab005; background: #fff9db; }
+    .picture { width: 72px; flex-shrink: 0; }
+    .picture svg, #face svg { display: block; width: 100%; }
+    .name { flex: 1; min-width: 0; }
+    .rank { font-size: 13px; color: #c92a2a; }
     button { font-size: 18px; font-weight: 800; padding: 10px 16px; border-radius: 999px; border: none; color: #fff; background: linear-gradient(135deg, #ff6b6b, #e8305a); box-shadow: 0 4px 0 #a61e4d; cursor: pointer; white-space: nowrap; }
     button:active { transform: translateY(4px); box-shadow: none; }
     button:disabled { opacity: 0.5; cursor: default; }
     .big { display: block; width: 100%; margin: 16px 0; }
-    .speech { display: inline-block; margin-top: 8px; padding: 6px 12px; border-radius: 4px 14px 14px 14px; font-size: 14px; font-weight: 600; }
+    .speech { display: inline-block; margin-top: 6px; padding: 6px 10px; border-radius: 4px 14px 14px 14px; font-size: 13px; font-weight: 600; }
     .thanks { background: #ffe3ea; border: 2px solid #ff6b81; }
     .please { background: #fff3bf; border: 2px solid #fab005; }
 
     /* 토론 법정 */
-    #court { position: relative; overflow: hidden; height: 420px; border: 6px solid #5c3310; border-radius: 16px; background: repeating-linear-gradient(90deg, #a0652f 0 60px, #8f5626 60px 64px); }
-    #fighter { position: absolute; bottom: 150px; left: 6%; width: 55%; text-align: center; }
+    #title { text-align: center; font-weight: 900; font-size: 20px; background: #fff; border-radius: 12px; padding: 8px; }
+    #court { position: relative; overflow: hidden; height: 440px; border: 6px solid #5c3310; border-radius: 16px; background: repeating-linear-gradient(90deg, #a0652f 0 60px, #8f5626 60px 64px); }
+    #fighter { position: absolute; bottom: 160px; left: 6%; width: 200px; }
     #fighter.right { left: auto; right: 6%; }
-    #fighter.center { left: 22%; }
-    #face { font-size: 100px; line-height: 1.2; }
-    #textbox { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 135px; padding: 26px 16px 10px; background: rgba(10, 10, 30, 0.9); border: 3px solid #fff; border-radius: 10px; color: #fff; font-size: 17px; line-height: 1.5; overflow-y: auto; }
+    #fighter.center { left: calc(50% - 100px); }
+    #textbox { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 145px; padding: 32px 16px 10px; background: rgba(10, 10, 30, 0.9); border: 3px solid #fff; border-radius: 10px; color: #fff; font-size: 17px; line-height: 1.5; overflow-y: auto; }
     #speaker { position: absolute; top: 0; left: 0; padding: 2px 14px; background: #1c7ed6; font-size: 14px; font-weight: 800; border-radius: 6px 0 10px 0; }
     #shout { position: absolute; top: 25%; left: 0; right: 0; text-align: center; font-size: 56px; font-weight: 900; color: #e03131; text-shadow: 3px 3px 0 #fff, -3px -3px 0 #fff, 3px -3px 0 #fff, -3px 3px 0 #fff; opacity: 0; pointer-events: none; z-index: 2; }
     #shout.show { animation: shout 0.9s ease-out; }
@@ -56,8 +61,9 @@
 
   <!-- 토론 화면 -->
   <section id="debateScreen" hidden>
+    <p id="title"></p>
     <div id="court">
-      <div id="shout">이의 있소!</div>
+      <div id="shout"></div>
       <div id="fighter"><div id="face"></div></div>
       <div id="textbox">
         <div id="speaker"></div>
@@ -65,6 +71,7 @@
       </div>
     </div>
     <button id="nextButton" class="big">다음 ▶</button>
+    <button id="newButton" class="big">🎬 다른 시나리오 보기</button>
     <button id="backButton" class="big">🗳️ 투표 화면으로 돌아가기</button>
   </section>
 
@@ -120,42 +127,77 @@
       return day === ymd(new Date()) ? `오늘(${date}) 점심입니다.` : `오늘은 급식이 없어 최근 급식(${date})을 보여 줍니다.`;
     }
 
+    // ───── 음식 그림 (SVG) ─────
+    const BOWL = '<path d="M12 50 H88 Q84 90 50 90 Q16 90 12 50Z" fill="#4dabf7"/>';
+    const PLATE = '<ellipse cx="50" cy="72" rx="46" ry="18" fill="#e9ecef" stroke="#adb5bd" stroke-width="2"/>';
+
+    // [이름에서 찾을 말, 그림] 순서대로 검사한다
+    const PICTURES = [
+      [/(국|탕|찌개|전골|스프)$/, BOWL + '<ellipse cx="50" cy="50" rx="38" ry="11" fill="#f08c00"/><rect x="36" y="46" width="10" height="7" fill="#fff"/><circle cx="61" cy="50" r="4" fill="#2f9e44"/><path d="M38 34 q-8 -10 0 -20 M60 34 q-8 -10 0 -20" stroke="#fff" stroke-width="4" fill="none"/>'],
+      [/밥|죽|라이스/, '<path d="M18 52 Q22 18 50 20 Q80 18 82 52Z" fill="#fff" stroke="#ced4da" stroke-width="2"/>' + BOWL],
+      [/면|국수|우동|파스타|스파게티|쫄면/, BOWL + '<path d="M18 50 q8 -22 16 0 t16 0 t16 0 t16 0 M26 42 q8 -18 16 0 t16 0 t16 0" stroke="#ffd43b" stroke-width="5" fill="none"/><path d="M58 40 L90 8 M68 44 L96 18" stroke="#8d5524" stroke-width="4"/>'],
+      [/우유|주스|쥬스|음료|에이드|요구르트|요거트|식혜|차$/, '<path d="M28 30 H72 L66 90 H34Z" fill="#ffc9c9" stroke="#e8590c" stroke-width="3"/><path d="M52 50 L68 8" stroke="#1c7ed6" stroke-width="6"/>'],
+      [/빵|케이크|케익|도넛|파이|쿠키|푸딩|아이스|마카롱|와플|토스트|버거|피자|떡(?!갈비|볶)/, PLATE + '<rect x="22" y="44" width="56" height="30" rx="6" fill="#e8a75d"/><path d="M22 52 Q22 36 50 36 Q78 36 78 52 q-7 10 -14 0 q-7 10 -14 0 q-7 10 -14 0 q-7 10 -14 0Z" fill="#ff8787"/><circle cx="50" cy="31" r="7" fill="#e03131"/>'],
+      [/사과|바나나|오렌지|귤|포도|수박|참외|멜론|딸기|키위|파인애플|망고|자두|복숭아|토마토|과일/, PLATE + '<circle cx="50" cy="52" r="27" fill="#fa5252"/><path d="M50 27 q0 -12 8 -16" stroke="#5c3310" stroke-width="4" fill="none"/><ellipse cx="66" cy="18" rx="10" ry="5" fill="#40c057"/>'],
+      [/김치|깍두기|겉절이|석박지|단무지|피클/, PLATE + '<path d="M18 70 Q24 32 44 52 Q52 24 64 50 Q84 34 82 70 Q52 84 18 70Z" fill="#e03131"/><path d="M32 66 q10 -12 18 -4 M56 62 q10 -14 18 0" stroke="#ffc9c9" stroke-width="4" fill="none"/>'],
+      [/고기|불고기|갈비|돈|닭|치킨|까스|가스|튀김|탕수|육|스테이크|함박|너비아니|소시지|햄|생선|구이/, PLATE + '<path d="M20 62 Q18 38 46 36 Q76 30 80 52 Q84 76 52 78 Q24 80 20 62Z" fill="#b5651d" stroke="#7f4314" stroke-width="3"/><path d="M34 48 l12 22 M50 44 l12 24 M65 43 l8 16" stroke="#7f4314" stroke-width="4"/>'],
+      [/샐러드|나물|무침|채|오이|숙주|시금치|브로콜리/, PLATE + '<circle cx="34" cy="60" r="16" fill="#51cf66"/><circle cx="52" cy="48" r="19" fill="#2f9e44"/><circle cx="68" cy="61" r="16" fill="#8ce99a"/><circle cx="48" cy="66" r="7" fill="#ff6b6b"/>'],
+    ];
+    const OTHER = PLATE + '<ellipse cx="50" cy="60" rx="30" ry="20" fill="#ffc078"/><circle cx="40" cy="54" r="5" fill="#2f9e44"/><circle cx="62" cy="58" r="5" fill="#e03131"/>';
+    const EYES = '<circle cx="39" cy="66" r="4" fill="#222"/><circle cx="61" cy="66" r="4" fill="#222"/><path d="M43 74 q7 7 14 0" stroke="#222" stroke-width="3" fill="none"/>';
+
+    function picture(menu) {
+      const word = menu.replace(/[^가-힣]/g, "");   // 별표 같은 기호는 빼고 검사한다
+      const found = PICTURES.find(([pattern]) => pattern.test(word));
+      return `<svg viewBox="0 0 100 100" aria-hidden="true">${found ? found[1] : OTHER}${EYES}</svg>`;
+    }
+
+    // ───── 투표 화면 ─────
     let hearts = null;   // 시트에서 읽어 온 메뉴별 하트 수 (아직 못 읽었으면 null)
 
     function draw(meal) {
       const box = document.getElementById("menus");
       box.innerHTML = "";
-
-      // 오늘 메뉴의 평균 하트 수를 구한다
-      let average = 0;
-      if (hearts) {
-        const total = meal.menus.reduce((sum, menu) => sum + Number(hearts[menu] || 0), 0);
-        average = total / meal.menus.length;
-      }
+      const counts = meal.menus.map(menu => Number((hearts && hearts[menu]) || 0));
+      const average = counts.reduce((sum, n) => sum + n, 0) / counts.length;
 
       meal.menus.forEach((menu, index) => {
+        const count = counts[index];
+        const rank = counts.filter(n => n > count).length + 1;   // 나보다 많은 후보 수 + 1
         const row = document.createElement("div");
-        row.className = "row";
+        row.className = hearts && count > 0 && rank === 1 ? "row first" : "row";
+
+        const image = document.createElement("div");
+        image.className = "picture";
+        image.innerHTML = picture(menu);
+
         const name = document.createElement("div");
-        name.innerHTML = `<span>기호 ${index + 1}번 ${menu}</span>`;
+        name.className = "name";
+        const rankText = document.createElement("div");
+        rankText.className = "rank";
+        if (!hearts) rankText.textContent = "순위 집계 중…";
+        else if (count === 0) rankText.textContent = "순위 없음";
+        else rankText.textContent = rank === 1 ? "👑 1등" : `${rank}등`;
+        const title = document.createElement("div");
+        title.textContent = `기호 ${index + 1}번 ${menu}`;
+        name.append(rankText, title);
 
         // 하트 수를 읽어 온 뒤에만 급식이 말한다
         if (hearts) {
-          const count = Number(hearts[menu] || 0);
           const popular = count > 0 && count >= average;
           const speech = document.createElement("div");
           speech.className = popular ? "speech thanks" : "speech please";
           speech.textContent = popular ? "🥰 뽑아 줘서 고마워! 맛있게 먹어 줘!" : "🥺 나도 맛있어! 나를 뽑아 줘!";
-          name.append(document.createElement("br"), speech);
+          name.append(speech);
         }
 
         const button = document.createElement("button");
-        button.textContent = hearts ? `❤️ ${hearts[menu] || 0}` : "❤️ …";
+        button.textContent = hearts ? `❤️ ${count}` : "❤️ …";
         button.onclick = async () => {
           const result = await callSheet({ date: meal.day, menu: menu });   // 저장
           if (result.ok) await loadHearts(meal);                            // 저장에 성공하면 다시 읽기
         };
-        row.append(name, button);
+        row.append(image, name, button);
         box.append(row);
       });
     }
@@ -169,37 +211,60 @@
     }
 
     // ───── 후보자 토론 ─────
-    const FACES = ["😤", "😎", "🤨", "😠", "🧐", "🤩", "😏"];
-    const APPEALS = [
-      "나를 한 입 먹으면 오후 수업 내내 힘이 날 거야!",
-      "이 향기를 맡아 봐! 급식실의 주인공은 바로 나야!",
-      "씹을수록 살아나는 이 식감! 나를 따라올 후보는 없어!",
-      "내가 식판에 있어야 점심이 완성된다고!",
-    ];
-    const ATTACKS = [
-      "너 혼자서는 점심이 완성되지 않아! 증거는 바로 이 식판이다!",
-      "방금 그 발언은 모순이야! 주인공이라면서 왜 식판 한 칸만 차지하지?",
-      "말만 번지르르하군! 학생들이 제일 먼저 집는 건 바로 나야!",
-      "네 매력은 식으면 끝이잖아! 난 마지막 한 입까지 당당해!",
+    const SCENARIOS = [
+      {
+        title: "🔥 제1법정: 맛 대결", shout: "이의 있소!",
+        intro: "오늘의 쟁점은 '누가 가장 맛있는가'입니다!",
+        appeals: ["한 입 먹는 순간 게임은 끝이야!", "이 향기를 맡아 봐! 주인공은 바로 나야!", "씹을수록 살아나는 이 매력을 봐!"],
+        attacks: ["맛에 자신이 있다면 왜 그렇게 목소리가 떨리지?", "네 맛은 첫입뿐이야! 난 마지막 한 입까지 당당해!", "주인공이라면서 식판 한 칸만 차지하다니, 모순이야!"],
+        outro: "맛의 판결은 여러분의 하트에 맡기겠습니다!",
+      },
+      {
+        title: "💪 제2법정: 건강 청문회", shout: "잠깐!",
+        intro: "오늘은 '누가 학생들에게 힘을 주는가'를 따져 보겠습니다!",
+        appeals: ["골고루 먹는 식판에는 내 자리가 꼭 필요해!", "나와 함께라면 오후 수업도 든든해!", "난 영양 선생님이 고민해서 고른 후보라고!"],
+        attacks: ["너만 먹으면 골고루 먹는 게 아니잖아!", "힘을 준다고? 증거를 제출해!", "영양 선생님이 고른 건 너 하나가 아니야!"],
+        outro: "정답은 골고루! 그래도 하트는 눌러 주십시오!",
+      },
+      {
+        title: "🏆 제3법정: 인기 재판", shout: "받아라!",
+        intro: "'급식실 최고 인기 스타'를 가리는 재판입니다!",
+        appeals: ["내가 나오는 날은 급식 줄부터 달라!", "조용히 사랑받는 실력파, 그게 바로 나야!", "한 번 빠지면 다들 나를 그리워할걸?"],
+        attacks: ["그 인기, 직접 세어 봤어? 투표로 증명해!", "스스로 스타라고 하는 스타는 처음 보는군!", "그리워한다고? 너의 착각일 수도 있어!"],
+        outro: "진짜 인기는 하트 수가 말해 줄 것입니다!",
+      },
+      {
+        title: "🕵️ 제4법정: 비밀 폭로전", shout: "거기까지!",
+        intro: "후보들의 숨겨진 비밀을 파헤쳐 보겠습니다!",
+        appeals: ["난 숨길 게 없어! 보이는 그대로 맛있다고!", "사실 난 새벽부터 정성껏 준비됐어!", "다른 후보와 함께 먹으면 내 진가가 드러나지!"],
+        attacks: ["정성껏 준비된 건 모두 마찬가지야!", "숨길 게 없다고? 그럼 식으면 어떻게 되는지 말해 봐!", "결국 혼자서는 자신 없다는 자백이군!"],
+        outro: "비밀은 밝혀졌습니다. 이제 여러분이 판결할 차례입니다!",
+      },
     ];
 
-    let script = [];   // 토론 대사 목록
-    let step = 0;      // 지금 보여 주는 대사 번호
+    let script = [];     // 토론 대사 목록
+    let step = 0;        // 지금 보여 주는 대사 번호
+    let lastPick = -1;   // 바로 전에 본 시나리오 번호
 
-    // 메뉴 목록으로 토론 대본을 만든다
+    // 직전과 다른 시나리오를 골라 토론 대본을 만든다
     function makeScript(menus) {
-      const judge = text => ({ name: "재판장 숟가락", face: "🥄", text: text, side: "center" });
-      const lines = [judge("지금부터 급식 후보자 토론을 시작하겠습니다. 땅! 땅! 땅!")];
+      let pick;
+      do { pick = Math.floor(Math.random() * SCENARIOS.length); } while (pick === lastPick);
+      lastPick = pick;
+      const s = SCENARIOS[pick];
+      document.getElementById("title").textContent = s.title;
+      document.getElementById("shout").textContent = s.shout;
 
+      const judge = text => ({ name: "재판장 숟가락", image: '<div style="font-size:130px;text-align:center">🥄</div>', text: text, side: "center" });
+      const lines = [judge(s.intro)];
       menus.forEach((menu, i) => {
         const rival = (i + 1) % menus.length;   // 다음 번호 후보가 반박한다
-        lines.push({ name: menu, face: FACES[i % FACES.length], text: APPEALS[i % APPEALS.length], side: "left" });
+        lines.push({ name: menu, image: picture(menu), text: s.appeals[i % s.appeals.length], side: "left" });
         if (rival !== i) {
-          lines.push({ name: menus[rival], face: FACES[rival % FACES.length], text: `${menu} 후보! ` + ATTACKS[i % ATTACKS.length], side: "right", objection: true });
+          lines.push({ name: menus[rival], image: picture(menus[rival]), text: `${menu} 후보! ` + s.attacks[i % s.attacks.length], side: "right", objection: true });
         }
       });
-
-      lines.push(judge("토론을 마칩니다. 판결은 유권자 여러분의 하트에 맡기겠습니다!"));
+      lines.push(judge(s.outro));
       return lines;
     }
 
@@ -208,9 +273,9 @@
       const current = script[step];
       document.getElementById("speaker").textContent = current.name;
       document.getElementById("line").textContent = current.text;
-      document.getElementById("face").textContent = current.face;
+      document.getElementById("face").innerHTML = current.image;
       document.getElementById("fighter").className = current.side;
-      document.getElementById("nextButton").textContent = step === script.length - 1 ? "🔁 토론 다시 보기" : "다음 ▶";
+      document.getElementById("nextButton").textContent = step === script.length - 1 ? "🔁 처음부터 다시 보기" : "다음 ▶";
 
       const court = document.getElementById("court");
       const shout = document.getElementById("shout");
@@ -236,14 +301,16 @@
       draw(meal);         // 메뉴를 먼저 보여 주고
       loadHearts(meal);   // 하트 수를 채운다
 
-      const debateButton = document.getElementById("debateButton");
-      debateButton.disabled = false;
-      debateButton.onclick = () => {
+      const startDebate = () => {
         script = makeScript(meal.menus);
         step = 0;
         showDebate(true);
         showLine();
       };
+      const debateButton = document.getElementById("debateButton");
+      debateButton.disabled = false;
+      debateButton.onclick = startDebate;
+      document.getElementById("newButton").onclick = startDebate;
       document.getElementById("nextButton").onclick = () => {
         step = (step + 1) % script.length;
         showLine();
